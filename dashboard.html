@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexAgent — AI Operations Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-base: #080a0f;
+    --bg-surface: #0d1018;
+    --bg-card: #111520;
+    --bg-card-hover: #161b28;
+    --bg-elevated: #1a2035;
+    --border: rgba(255,255,255,0.06);
+    --border-subtle: rgba(255,255,255,0.04);
+    --border-active: rgba(99,179,237,0.3);
+    --text-primary: #f0f4ff;
+    --text-secondary: #8892a4;
+    --text-muted: #4a5568;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59,130,246,0.15);
+    --accent-light: #60a5fa;
+    --accent-dim: rgba(59,130,246,0.08);
+    --green: #10b981;
+    --green-dim: rgba(16,185,129,0.1);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.1);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.1);
+    --purple: #8b5cf6;
+    --purple-dim: rgba(139,92,246,0.1);
+    --cyan: #06b6d4;
+    --sidebar-w: 240px;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 48px rgba(0,0,0,0.6);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 14px; scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform var(--transition);
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), #1d4ed8);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  .logo-mark svg { width: 16px; height: 16px; color: white; }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-badge {
+    font-size: 0.6rem;
+    background: var(--accent-dim);
+    color: var(--accent-light);
+    border: 1px solid rgba(59,130,246,0.2);
+    padding: 1px 6px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-left: auto;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-section-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 12px 8px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.875rem;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border);
+  }
+
+  .nav-item.active {
+    background: var(--accent-dim);
+    color: var(--accent-light);
+    border-color: var(--border-active);
+  }
+
+  .nav-item.active .nav-icon { color: var(--accent); }
+
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 700;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition);
+  }
+
+  .user-card:hover { background: var(--bg-card); }
+
+  .user-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); truncate: true; }
+  .user-role { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* ─── MAIN ─── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    height: 60px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    position: sticky;
+    top: 0; z-index: 50;
+  }
+
+  .topbar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .topbar-search {
+    flex: 1;
+    max-width: 320px;
+    margin-left: auto;
+    position: relative;
+  }
+
+  .topbar-search input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px 8px 36px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+
+  .topbar-search input:focus { border-color: var(--accent); }
+  .topbar-search input::placeholder { color: var(--text-muted); }
+  .topbar-search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; color: var(--text-muted);
+  }
+
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    width: 34px; height: 34px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition);
+    color: var(--text-secondary);
+    position: relative;
+  }
+
+  .icon-btn:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: rgba(255,255,255,0.1); }
+  .icon-btn svg { width: 15px; height: 15px; }
+
+  .notif-dot {
+    position: absolute; top: 6px; right: 6px;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: 1px solid var(--bg-surface);
+  }
+
+  /* ─── CONTENT ─── */
+  .content {
+    padding: 28px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .page-header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
+  }
+
+  .page-header-left p {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-top: 3px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    border: 1px solid transparent;
+  }
+
+  .btn svg { width: 14px; height: 14px; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 0 20px rgba(59,130,246,0.3);
+  }
+
+  .btn-primary:hover {
+    background: #2563eb;
+    box-shadow: 0 0 28px rgba(59,130,246,0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border-color: var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border-color: transparent;
+    padding: 7px 12px;
+  }
+
+  .btn-ghost:hover { background: var(--bg-card); color: var(--text-primary); }
+
+  .btn-danger { background: var(--red-dim); color: var(--red); border-color: rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: var(--red); color: white; }
+
+  /* ─── STAT CARDS ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .stat-card:hover { border-color: var(--border-active); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .stat-icon {
+    width: 32px; height: 32px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .stat-icon svg { width: 15px; height: 15px; }
+  .stat-icon.blue { background: var(--accent-dim); color: var(--accent); }
+  .stat-icon.green { background: var(--green-dim); color: var(--green); }
+  .stat-icon.amber { background: var(--amber-dim); color: var(--amber); }
+  .stat-icon.purple { background: var(--purple-dim); color: var(--purple); }
+  .stat-icon.red { background: var(--red-dim); color: var(--red); }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+  .stat-change svg { width: 12px; height: 12px; }
+
+  /* ─── CHARTS GRID ─── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .card-subtitle { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .chart-wrap { position: relative; height: 200px; }
+
+  /* ─── TABLE ─── */
+  .table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .search-field {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+    max-width: 300px;
+  }
+
+  .search-field input {
+    width: 100%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px 8px 34px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+
+  .search-field input:focus { border-color: var(--accent); }
+  .search-field input::placeholder { color: var(--text-muted); }
+  .search-field svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; color: var(--text-muted);
+  }
+
+  .filter-select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a5568' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    transition: border-color var(--transition);
+  }
+
+  .filter-select:focus { border-color: var(--accent); color: var(--text-primary); }
+
+  .table-count {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  thead th:hover { color: var(--text-secondary); }
+  thead th .sort-icon { display: inline; margin-left: 4px; opacity: 0.4; }
+  thead th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border-subtle);
+    transition: background var(--transition);
+    cursor: pointer;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-card-hover); }
+
+  td {
+    padding: 13px 16px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .client-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.7rem;
+    color: white;
+  }
+
+  .avatar.size-lg { width: 48px; height: 48px; font-size: 1rem; }
+
+  .client-name { font-weight: 600; color: var(--text-primary); font-size: 0.85rem; }
+  .client-email { font-size: 0.75rem; color: var(--text-muted); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .badge.active { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+  .badge.expired { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .badge.pending { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+  .badge.paid { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+  .badge.overdue { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .badge.pro { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(139,92,246,0.2); }
+  .badge.starter { background: var(--accent-dim); color: var(--accent-light); border: 1px solid rgba(59,130,246,0.2); }
+  .badge.enterprise { background: linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.1)); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+
+  .row-actions { display: flex; align-items: center; gap: 6px; }
+
+  .action-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all var(--transition);
+  }
+
+  .action-btn svg { width: 13px; height: 13px; }
+  .action-btn:hover { background: var(--bg-elevated); border-color: var(--border); color: var(--text-primary); }
+  .action-btn.danger:hover { background: var(--red-dim); border-color: rgba(239,68,68,0.2); color: var(--red); }
+
+  /* ─── CLIENT PROFILE ─── */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .profile-sidebar-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .profile-avatar-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  .profile-status-dot {
+    position: absolute;
+    bottom: 3px; right: 3px;
+    width: 12px; height: 12px;
+    background: var(--green);
+    border-radius: 50%;
+    border: 2px solid var(--bg-card);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  .profile-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .profile-company { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 16px; }
+
+  .profile-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .profile-stat {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .profile-stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .profile-stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+  .info-list { list-style: none; text-align: left; }
+  .info-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.8rem;
+  }
+  .info-list li:last-child { border-bottom: none; }
+  .info-list li svg { width: 13px; height: 13px; color: var(--text-muted); flex-shrink: 0; }
+  .info-list li span { color: var(--text-secondary); }
+
+  .profile-main { display: flex; flex-direction: column; gap: 20px; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+
+  .tab {
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all var(--transition);
+  }
+
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--accent-light); border-bottom-color: var(--accent); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ─── TIMELINE ─── */
+  .timeline { list-style: none; padding: 0; }
+
+  .timeline-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+    position: relative;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 15px; top: 32px; bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item:last-child::before { display: none; }
+
+  .timeline-dot {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border);
+  }
+
+  .timeline-dot svg { width: 13px; height: 13px; }
+  .timeline-dot.blue { background: var(--accent-dim); color: var(--accent); border-color: rgba(59,130,246,0.3); }
+  .timeline-dot.green { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.3); }
+  .timeline-dot.amber { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+  .timeline-dot.purple { background: var(--purple-dim); color: var(--purple); border-color: rgba(139,92,246,0.3); }
+
+  .timeline-content { flex: 1; }
+  .timeline-event { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+  .timeline-desc { font-size: 0.77rem; color: var(--text-secondary); margin-top: 2px; }
+  .timeline-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* ─── BILLING ─── */
+  .billing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .plan-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    transition: all var(--transition);
+  }
+
+  .plan-card.featured {
+    border-color: var(--border-active);
+    background: linear-gradient(135deg, var(--bg-card), rgba(59,130,246,0.04));
+  }
+
+  .plan-card.featured::after {
+    content: 'POPULAR';
+    position: absolute;
+    top: -1px; right: 20px;
+    background: var(--accent);
+    color: white;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 0 0 6px 6px;
+  }
+
+  .plan-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .plan-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.04em;
+    margin-bottom: 4px;
+  }
+
+  .plan-price span { font-size: 0.9rem; font-weight: 400; color: var(--text-muted); }
+
+  .plan-desc { font-size: 0.77rem; color: var(--text-secondary); margin-bottom: 16px; }
+
+  .plan-features { list-style: none; margin-bottom: 20px; }
+  .plan-features li {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.8rem; color: var(--text-secondary);
+    padding: 5px 0;
+  }
+  .plan-features li svg { width: 13px; height: 13px; color: var(--green); flex-shrink: 0; }
+
+  .plan-clients {
+    display: flex; align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .plan-clients strong { color: var(--text-primary); font-size: 1.1rem; font-family: 'Syne', sans-serif; }
+
+  /* ─── TASKS ─── */
+  .tasks-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .kanban-col {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .kanban-col-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .kanban-col-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  .kanban-col-count {
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+
+  .task-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+
+  .task-card:hover { border-color: var(--border-active); transform: translateY(-1px); box-shadow: var(--shadow); }
+
+  .task-title { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+  .task-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .task-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+  .task-label.followup { background: var(--blue-dim, rgba(59,130,246,0.1)); color: var(--accent); }
+  .task-label.renewal { background: var(--green-dim); color: var(--green); }
+  .task-label.meeting { background: var(--purple-dim); color: var(--purple); }
+  .task-label.payment { background: var(--amber-dim); color: var(--amber); }
+  .task-label.urgent { background: var(--red-dim); color: var(--red); }
+  .task-due { font-size: 0.7rem; color: var(--text-muted); margin-left: auto; }
+
+  /* ─── AGENT MONITORING ─── */
+  .agent-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+  .progress-bar-wrap { margin-bottom: 14px; }
+  .progress-bar-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.78rem; }
+  .progress-bar-label { color: var(--text-secondary); }
+  .progress-bar-val { font-weight: 600; color: var(--text-primary); }
+  .progress-bar { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+  .progress-fill.blue { background: linear-gradient(90deg, var(--accent), var(--cyan)); }
+  .progress-fill.green { background: linear-gradient(90deg, var(--green), #34d399); }
+  .progress-fill.purple { background: linear-gradient(90deg, var(--purple), #c084fc); }
+
+  /* ─── SETTINGS ─── */
+  .settings-grid { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+  .settings-nav { display: flex; flex-direction: column; gap: 2px; }
+  .settings-nav-item {
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition);
+    border: 1px solid transparent;
+  }
+  .settings-nav-item:hover { background: var(--bg-card); color: var(--text-primary); border-color: var(--border); }
+  .settings-nav-item.active { background: var(--accent-dim); color: var(--accent-light); border-color: var(--border-active); }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .form-input {
+    width: 100%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 13px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.83rem;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info h4 { font-size: 0.83rem; font-weight: 600; color: var(--text-primary); }
+  .toggle-info p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .toggle {
+    width: 38px; height: 22px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--transition);
+    flex-shrink: 0;
+  }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    transition: all var(--transition);
+  }
+
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { left: 19px; background: white; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ─── NOTIFICATION TOAST ─── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    z-index: 999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .toast {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    min-width: 260px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: var(--shadow);
+    animation: slideInRight 0.3s cubic-bezier(0.4,0,0.2,1), fadeOut 0.3s ease 2.7s forwards;
+    font-size: 0.82rem;
+  }
+
+  @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateX(100%); } }
+
+  .toast svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .toast.success { border-color: rgba(16,185,129,0.3); }
+  .toast.success svg { color: var(--green); }
+  .toast.error { border-color: rgba(239,68,68,0.3); }
+  .toast.error svg { color: var(--red); }
+  .toast-text { color: var(--text-primary); font-weight: 500; }
+  .toast-sub { color: var(--text-muted); font-size: 0.73rem; }
+
+  /* ─── ANALYTICS ─── */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ─── MINI CHART ─── */
+  .sparkline { display: flex; align-items: flex-end; gap: 3px; height: 32px; }
+  .spark-bar {
+    flex: 1;
+    background: var(--accent-dim);
+    border-radius: 2px;
+    min-width: 4px;
+    transition: height 0.5s ease;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* ─── MOBILE MENU ─── */
+  .hamburger {
+    display: none;
+    width: 34px; height: 34px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--text-secondary);
+  }
+  .hamburger svg { width: 16px; height: 16px; }
+
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 99;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 1100px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .billing-grid { grid-template-columns: 1fr 1fr; }
+    .tasks-layout { grid-template-columns: 1fr 1fr; }
+    .agent-grid { grid-template-columns: 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    :root { --sidebar-w: 0px; }
+    .sidebar {
+      transform: translateX(-100%);
+      width: 240px;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+      box-shadow: var(--shadow-lg);
+    }
+    .sidebar-overlay.open { display: block; }
+    .hamburger { display: flex; }
+    .main { margin-left: 0; }
+    .content { padding: 16px; }
+    .billing-grid { grid-template-columns: 1fr; }
+    .tasks-layout { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .page-header { flex-direction: column; }
+    table { font-size: 0.78rem; }
+    td { padding: 10px 10px; }
+    thead th { padding: 10px; }
+    .topbar { padding: 0 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Glow effects */
+  .glow-blue { box-shadow: 0 0 24px rgba(59,130,246,0.2); }
+  .glow-green { box-shadow: 0 0 24px rgba(16,185,129,0.15); }
+
+  /* Revenue number highlight */
+  .revenue-highlight {
+    background: linear-gradient(135deg, var(--text-primary), var(--accent-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Alert banner */
+  .alert-banner {
+    background: linear-gradient(90deg, rgba(245,158,11,0.06), rgba(245,158,11,0.02));
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--amber);
+    margin-bottom: 16px;
+  }
+  .alert-banner svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .alert-banner span { color: var(--text-secondary); }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { width: 40px; height: 40px; margin: 0 auto 12px; opacity: 0.3; }
+  .empty-state h3 { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px; }
+  .empty-state p { font-size: 0.8rem; }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: color var(--transition);
+  }
+  .back-btn:hover { color: var(--text-primary); }
+  .back-btn svg { width: 14px; height: 14px; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+  .invoice-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    gap: 12px;
+    font-size: 0.8rem;
+  }
+  .invoice-row:last-child { border-bottom: none; }
+  .invoice-id { color: var(--accent-light); font-weight: 600; flex: 0 0 90px; }
+  .invoice-client { flex: 1; color: var(--text-secondary); }
+  .invoice-amount { font-weight: 700; color: var(--text-primary); font-family: 'Syne', sans-serif; }
+  .invoice-date { color: var(--text-muted); }
+  .invoice-actions { display: flex; gap: 4px; }
+
+  .chat-log {
+    display: flex; flex-direction: column; gap: 10px;
+    max-height: 300px; overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .chat-msg {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .chat-msg.bot { flex-direction: row; }
+  .chat-msg.user { flex-direction: row-reverse; }
+
+  .chat-bubble {
+    max-width: 75%;
+    padding: 9px 13px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .chat-msg.bot .chat-bubble { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); border-bottom-left-radius: 3px; }
+  .chat-msg.user .chat-bubble { background: var(--accent-dim); border: 1px solid var(--border-active); color: var(--accent-light); border-bottom-right-radius: 3px; }
+  .chat-avatar { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+  .chat-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 3px; }
+
+  .agent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, var(--accent-dim), var(--purple-dim));
+    border: 1px solid var(--border-active);
+    color: var(--accent-light);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .agent-badge::before { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.5} }
+</style>
+</head>
+<body>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+    <span class="logo-text">NexAgent</span>
+    <span class="logo-badge">PRO</span>
+  </div>
+
+  <div class="sidebar-nav">
+    <span class="nav-section-label">Main</span>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('clients')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clients
+    </div>
+    <div class="nav-item" onclick="navigate('agents')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      AI Agents
+      <span class="nav-badge">2</span>
+    </div>
+
+    <span class="nav-section-label">Finance</span>
+    <div class="nav-item" onclick="navigate('billing')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Billing
+    </div>
+    <div class="nav-item" onclick="navigate('analytics')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Analytics
+    </div>
+
+    <span class="nav-section-label">Work</span>
+    <div class="nav-item" onclick="navigate('tasks')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Tasks
+      <span class="nav-badge">5</span>
+    </div>
+    <div class="nav-item" onclick="navigate('settings')">
+      <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AM</div>
+      <div class="user-info">
+        <div class="user-name">Amine</div>
+        <div class="user-role">Super Admin</div>
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" stroke="#4a5568" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="hamburger" onclick="openSidebar()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </div>
+    <span class="topbar-title" id="topbarTitle">Dashboard</span>
+    <div class="topbar-search">
+      <svg class="topbar-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search clients, invoices…">
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn" onclick="showToast('No new messages','All caught up!','success')">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </div>
+      <div class="icon-btn" onclick="showToast('3 new notifications','2 renewals due soon','success')">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="icon-btn" onclick="navigate('settings')">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="content">
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Overview</h1>
+          <p>Welcome back, Amine — here's what's happening today.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" onclick="showToast('Report exported','PDF generated successfully','success')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+          <button class="btn btn-primary" onclick="openModal('addClient')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Client
+          </button>
+        </div>
+      </div>
+      <div class="alert-banner">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span><strong style="color:var(--amber)">3 subscriptions</strong> <span>are expiring within the next 7 days — </span><strong style="color:var(--amber);cursor:pointer" onclick="navigate('billing')">Review now →</strong></span>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Total Clients</span>
+            <div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          </div>
+          <div class="stat-value">47</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +8 this month</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Active Subscriptions</span>
+            <div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+          <div class="stat-value">38</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +3 this week</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Monthly Revenue</span>
+            <div class="stat-icon purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          </div>
+          <div class="stat-value revenue-highlight">$8,340</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +18.4%</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Pending Payments</span>
+            <div class="stat-icon amber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          </div>
+          <div class="stat-value">$1,250</div>
+          <span class="stat-change down"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg> 4 invoices</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">AI Conversations</span>
+            <div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          </div>
+          <div class="stat-value">12.4k</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +2.1k this month</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-label">Avg. Response Rate</span>
+            <div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          </div>
+          <div class="stat-value">97.2%</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> Excellent</span>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Revenue Growth</div>
+              <div class="card-subtitle">Monthly recurring revenue — last 8 months</div>
+            </div>
+            <select class="filter-select" style="width:auto">
+              <option>Last 8 months</option>
+              <option>Last year</option>
+            </select>
+          </div>
+          <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Plan Distribution</div>
+              <div class="card-subtitle">Active subscriptions by tier</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:180px;"><canvas id="planChart"></canvas></div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="display:flex;align-items:center;gap:6px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block"></span>Starter</span>
+              <span style="font-weight:600;color:var(--text-primary)">18</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="display:flex;align-items:center;gap:6px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:50%;background:var(--purple);display:inline-block"></span>Pro</span>
+              <span style="font-weight:600;color:var(--text-primary)">15</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="display:flex;align-items:center;gap:6px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:50%;background:var(--amber);display:inline-block"></span>Enterprise</span>
+              <span style="font-weight:600;color:var(--text-primary)">5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity + Top Clients -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Activity</div>
+            <span class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px">View all</span>
+          </div>
+          <ul class="timeline">
+            <li class="timeline-item">
+              <div class="timeline-dot blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">New client onboarded</div>
+                <div class="timeline-desc">Clinique Santé Plus — Pro Plan</div>
+                <div class="timeline-time">2 hours ago</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">Payment received</div>
+                <div class="timeline-desc">$350 from Cabinet Dentaire Fès</div>
+                <div class="timeline-time">5 hours ago</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot amber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">Subscription renewal due</div>
+                <div class="timeline-desc">Salon Élégance — expires in 3 days</div>
+                <div class="timeline-time">Yesterday</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">AI Agent milestone</div>
+                <div class="timeline-desc">500th conversation completed — Agence Immo Casablanca</div>
+                <div class="timeline-time">Yesterday</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Top Clients</div>
+            <span class="badge active">By Revenue</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)">CS</div>
+              <div style="flex:1">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text-primary)">Clinique Santé Plus</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Enterprise · Active</div>
+              </div>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--text-primary);font-size:0.9rem">$850</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed)">AI</div>
+              <div style="flex:1">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text-primary)">Agence Immo Casa</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Pro · Active</div>
+              </div>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--text-primary);font-size:0.9rem">$650</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="background:linear-gradient(135deg,#10b981,#059669)">CF</div>
+              <div style="flex:1">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text-primary)">Cabinet Dentaire Fès</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Pro · Active</div>
+              </div>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--text-primary);font-size:0.9rem">$450</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">SE</div>
+              <div style="flex:1">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text-primary)">Salon Élégance</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Starter · Expiring</div>
+              </div>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--text-primary);font-size:0.9rem">$199</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="background:linear-gradient(135deg,#ef4444,#dc2626)">TM</div>
+              <div style="flex:1">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text-primary)">TechMed Maroc</div>
+                <div style="font-size:0.72rem;color:var(--text-muted)">Enterprise · Active</div>
+              </div>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--text-primary);font-size:0.9rem">$850</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ CLIENTS PAGE ══════════════════ -->
+    <div class="page" id="page-clients">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Clients</h1>
+          <p>Manage all your AI Agent subscribers</p>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('addClient')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Client
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="search-field">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="clientSearch" placeholder="Search clients…" oninput="filterClients()">
+          </div>
+          <select class="filter-select" id="statusFilter" onchange="filterClients()">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="expired">Expired</option>
+            <option value="pending">Pending</option>
+          </select>
+          <select class="filter-select" id="planFilter" onchange="filterClients()">
+            <option value="">All Plans</option>
+            <option value="Starter">Starter</option>
+            <option value="Pro">Pro</option>
+            <option value="Enterprise">Enterprise</option>
+          </select>
+          <span class="table-count" id="clientCount">Showing 8 clients</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="clientTable">
+            <thead>
+              <tr>
+                <th onclick="sortTable('name')">Client <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('company')">Company <span class="sort-icon">↕</span></th>
+                <th>Phone</th>
+                <th onclick="sortTable('plan')">Plan <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('date')">Joined <span class="sort-icon">↕</span></th>
+                <th>Payment</th>
+                <th>AI Agent</th>
+                <th>Renewal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="clientTableBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ CLIENT PROFILE PAGE ══════════════════ -->
+    <div class="page" id="page-profile">
+      <div class="back-btn" onclick="navigate('clients')">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Clients
+      </div>
+
+      <div class="profile-grid" id="profileContent">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- ══════════════════ AI AGENTS PAGE ══════════════════ -->
+    <div class="page" id="page-agents">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>AI Agent Monitoring</h1>
+          <p>Performance metrics and usage analytics</p>
+        </div>
+        <div class="agent-badge">2 Agents Online</div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Total Conversations</span><div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div>
+          <div class="stat-value">12,418</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +2,140 this month</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Messages Sent</span><div class="stat-icon purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div></div>
+          <div class="stat-value">89.3k</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +12.8%</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Response Rate</span><div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div></div>
+          <div class="stat-value">97.2%</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> Excellent</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Avg. Response Time</span><div class="stat-icon amber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>
+          <div class="stat-value">1.2s</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> Optimal</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Error Rate</span><div class="stat-icon red"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div></div>
+          <div class="stat-value">0.3%</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> Very Low</span>
+        </div>
+      </div>
+
+      <div class="agent-grid">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Agent Performance</div><div class="card-subtitle">Usage metrics per client agent</div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-header"><span class="progress-bar-label">Clinique Santé Plus</span><span class="progress-bar-val">3,241 msgs</span></div>
+            <div class="progress-bar"><div class="progress-fill blue" style="width:85%"></div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-header"><span class="progress-bar-label">Cabinet Dentaire Fès</span><span class="progress-bar-val">2,890 msgs</span></div>
+            <div class="progress-bar"><div class="progress-fill green" style="width:72%"></div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-header"><span class="progress-bar-label">Agence Immo Casa</span><span class="progress-bar-val">2,140 msgs</span></div>
+            <div class="progress-bar"><div class="progress-fill purple" style="width:58%"></div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-header"><span class="progress-bar-label">TechMed Maroc</span><span class="progress-bar-val">1,860 msgs</span></div>
+            <div class="progress-bar"><div class="progress-fill blue" style="width:47%"></div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-header"><span class="progress-bar-label">Salon Élégance</span><span class="progress-bar-val">980 msgs</span></div>
+            <div class="progress-bar"><div class="progress-fill green" style="width:25%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Conversations Over Time</div><div class="card-subtitle">Daily volume — last 30 days</div></div>
+          </div>
+          <div class="chart-wrap"><canvas id="agentChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Error Logs</div>
+            <span class="badge active">All Clear</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-family:'DM Sans',monospace;font-size:0.73rem;color:var(--text-muted);">
+              <span style="color:var(--green)">[OK]</span> 2025-05-23 09:14 — All agents healthy<br>
+              <span style="color:var(--green)">[OK]</span> 2025-05-23 08:00 — Daily diagnostics passed<br>
+              <span style="color:var(--amber)">[WARN]</span> 2025-05-22 23:41 — Slow response detected (2.8s) — Resolved<br>
+              <span style="color:var(--green)">[OK]</span> 2025-05-22 18:30 — API limits normal (34% used)<br>
+              <span style="color:var(--green)">[OK]</span> 2025-05-21 12:00 — Backup completed
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Agent Status</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm)">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="avatar" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);width:36px;height:36px">CS</div>
+                <div><div style="font-size:0.82rem;font-weight:600;color:var(--text-primary)">Clinique Santé Plus</div><div style="font-size:0.72rem;color:var(--text-muted)">WhatsApp Agent · GPT-4</div></div>
+              </div>
+              <span class="badge active">Online</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm)">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="avatar" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);width:36px;height:36px">CF</div>
+                <div><div style="font-size:0.82rem;font-weight:600;color:var(--text-primary)">Cabinet Dentaire Fès</div><div style="font-size:0.72rem;color:var(--text-muted)">WhatsApp Agent · GPT-4</div></div>
+              </div>
+              <span class="badge active">Online</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm)">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706);width:36px;height:36px">SE</div>
+                <div><div style="font-size:0.82rem;font-weight:600;color:var(--text-primary)">Salon Élégance</div><div style="font-size:0.72rem;color:var(--text-muted)">WhatsApp Agent · GPT-3.5</div></div>
+              </div>
+              <span class="badge expired">Offline</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ BILLING PAGE ══════════════════ -->
+    <div class="page" id="page-billing">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Billing & Subscriptions</h1>
+          <p>Manage plans, invoices, and revenue tracking</p>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('Invoice created','PDF ready to download','success')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Invoice
+        </button>
+      </div>
+
+      <div class="billing-grid">
+        <div class="plan-card">
+          <div class="plan-name">Starter</div>
+          <div class="plan-price">$199 <span>/mo</span></div>
+          <div class="plan-desc">Perfect for small businesses getting started with AI</div>
+          <ul class="plan-features">
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>1 WhatsApp Agent</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>500 messages/month</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Basic analytics</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Email support</li>
+          </ul>
+          <div class="plan-clients"><strong>18</strong> active clients</div>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">$450 <span>/mo</span></div>
+          <div class="plan-desc">For growing businesses needing advanced AI capabilities</div>
+          <ul class="plan-features">
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>3 WhatsApp Agents</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Unlimited messages</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Advanced analytics</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Priority support</li>
+          </ul>
+          <div class="plan-clients"><strong>15</strong> active clients</div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">Enterprise</div>
+          <div class="plan-price">$850 <span>/mo</span></div>
+          <div class="plan-desc">Full-scale AI automation for large organizations</div>
+          <ul class="plan-features">
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Unlimited Agents</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Unlimited messages</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Custom integrations</li>
+            <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Dedicated account manager</li>
+          </ul>
+          <div class="plan-clients"><strong>5</strong> active clients</div>
+        </div>
+      </div>
+
+      <!-- Invoices -->
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Recent Invoices</div><div class="card-subtitle">All billing transactions</div></div>
+          <select class="filter-select" style="width:auto">
+            <option>All invoices</option>
+            <option>Paid</option>
+            <option>Pending</option>
+          </select>
+        </div>
+        <div id="invoiceList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Revenue Analytics -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <div><div class="card-title">Revenue Analytics</div><div class="card-subtitle">MRR breakdown by plan</div></div>
+        </div>
+        <div class="chart-wrap" style="height:220px"><canvas id="billingChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ ANALYTICS PAGE ══════════════════ -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Analytics</h1>
+          <p>Deep insights into your business performance</p>
+        </div>
+        <select class="filter-select" style="width:auto">
+          <option>Last 30 days</option>
+          <option>Last 90 days</option>
+          <option>Last year</option>
+        </select>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:24px">
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Total Revenue</span><div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div>
+          <div class="stat-value revenue-highlight">$48,200</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> YTD</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">Churn Rate</span><div class="stat-icon red"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></div>
+          <div class="stat-value">2.1%</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> Very low</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">LTV Avg.</span><div class="stat-icon purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div></div>
+          <div class="stat-value">$3,840</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> +$420</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header"><span class="stat-label">New Clients</span><div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div></div>
+          <div class="stat-value">8</div>
+          <span class="stat-change up"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg> This month</span>
+        </div>
+      </div>
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Client Growth</div></div>
+          <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Revenue by Sector</div></div>
+          <div class="chart-wrap" style="height:180px"><canvas id="sectorChart"></canvas></div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="color:var(--text-secondary)">🏥 Healthcare</span><span style="font-weight:600;color:var(--text-primary)">38%</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="color:var(--text-secondary)">🏠 Real Estate</span><span style="font-weight:600;color:var(--text-primary)">24%</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="color:var(--text-secondary)">💆 Beauty & Wellness</span><span style="font-weight:600;color:var(--text-primary)">22%</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
+              <span style="color:var(--text-secondary)">🔬 Tech & Medical</span><span style="font-weight:600;color:var(--text-primary)">16%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page" id="page-tasks">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Tasks & Follow-ups</h1>
+          <p>Stay on top of client interactions and reminders</p>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('Task added','New task created successfully','success')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Task
+        </button>
+      </div>
+
+      <!-- Urgent alert -->
+      <div class="alert-banner" style="margin-bottom:20px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span><strong style="color:var(--amber)">5 tasks</strong> <span>require your attention today</span></span>
+      </div>
+
+      <div class="tasks-layout">
+        <div class="kanban-col">
+          <div class="kanban-col-header">
+            <div class="kanban-col-title">
+              <span style="width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block"></span>
+              To Do
+            </div>
+            <span class="kanban-col-count">3</span>
+          </div>
+          <div class="task-card">
+            <div class="task-title">Follow up with Salon Élégance renewal</div>
+            <div class="task-meta">
+              <span class="task-label followup">Follow-up</span>
+              <span class="task-label urgent">Urgent</span>
+              <span class="task-due">Today</span>
+            </div>
+          </div>
+          <div class="task-card">
+            <div class="task-title">Send invoice to TechMed Maroc</div>
+            <div class="task-meta">
+              <span class="task-label payment">Payment</span>
+              <span class="task-due">Tomorrow</span>
+            </div>
+          </div>
+          <div class="task-card">
+            <div class="task-title">Schedule onboarding call — new client</div>
+            <div class="task-meta">
+              <span class="task-label meeting">Meeting</span>
+              <span class="task-due">May 25</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kanban-col">
+          <div class="kanban-col-header">
+            <div class="kanban-col-title">
+              <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block"></span>
+              In Progress
+            </div>
+            <span class="kanban-col-count">2</span>
+          </div>
+          <div class="task-card">
+            <div class="task-title">Configure WhatsApp agent for Agence Immo Casa</div>
+            <div class="task-meta">
+              <span class="task-label followup">Setup</span>
+              <span class="task-due">May 24</span>
+            </div>
+          </div>
+          <div class="task-card">
+            <div class="task-title">Prepare Q2 performance report for Enterprise clients</div>
+            <div class="task-meta">
+              <span class="task-label meeting">Report</span>
+              <span class="task-due">May 26</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kanban-col">
+          <div class="kanban-col-header">
+            <div class="kanban-col-title">
+              <span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>
+              Completed
+            </div>
+            <span class="kanban-col-count">4</span>
+          </div>
+          <div class="task-card" style="opacity:0.6">
+            <div class="task-title" style="text-decoration:line-through">Renew subscription — Cabinet Dentaire Fès</div>
+            <div class="task-meta">
+              <span class="task-label renewal">Renewal</span>
+              <span class="task-due">May 21</span>
+            </div>
+          </div>
+          <div class="task-card" style="opacity:0.6">
+            <div class="task-title" style="text-decoration:line-through">Send payment reminder — 3 clients</div>
+            <div class="task-meta">
+              <span class="task-label payment">Payment</span>
+              <span class="task-due">May 20</span>
+            </div>
+          </div>
+          <div class="task-card" style="opacity:0.6">
+            <div class="task-title" style="text-decoration:line-through">Onboard Clinique Santé Plus</div>
+            <div class="task-meta">
+              <span class="task-label meeting">Onboarding</span>
+              <span class="task-due">May 18</span>
+            </div>
+          </div>
+          <div class="task-card" style="opacity:0.6">
+            <div class="task-title" style="text-decoration:line-through">Update agent prompt for Salon Élégance</div>
+            <div class="task-meta">
+              <span class="task-label followup">Config</span>
+              <span class="task-due">May 15</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Settings</h1>
+          <p>Configure your account and platform preferences</p>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('Settings saved','Changes saved successfully','success')">Save Changes</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="settings-nav">
+          <div class="settings-nav-item active">Profile</div>
+          <div class="settings-nav-item">Security</div>
+          <div class="settings-nav-item">Notifications</div>
+          <div class="settings-nav-item">Integrations</div>
+          <div class="settings-nav-item">Data & Backup</div>
+          <div class="settings-nav-item">Admin Roles</div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div class="card-title">Profile Information</div></div>
+            <div class="two-col">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input class="form-input" value="Amine" placeholder="Your name">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input class="form-input" value="amine@nexagent.ma" placeholder="Email">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input class="form-input" value="+212 6XX XXX XXX" placeholder="Phone">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Company</label>
+                <input class="form-input" value="NexAgent" placeholder="Company name">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business Address</label>
+              <input class="form-input" value="Casablanca, Morocco" placeholder="Address">
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div class="card-title">Notifications</div></div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Payment alerts</h4><p>Get notified when a payment is received or overdue</p></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Subscription renewals</h4><p>Alert 7 days before a subscription expires</p></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>AI Agent errors</h4><p>Notify when an agent encounters an error</p></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Weekly report</h4><p>Receive a weekly performance summary by email</p></div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Security</div><span class="badge active">Secure</span></div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Two-factor authentication</h4><p>Add an extra layer of security to your account</p></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Automatic backups</h4><p>Back up client data every 24 hours</p></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="form-group" style="margin-top:16px">
+              <label class="form-label">Current Password</label>
+              <input class="form-input" type="password" placeholder="••••••••">
+            </div>
+            <div class="two-col">
+              <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input class="form-input" type="password" placeholder="••••••••">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input class="form-input" type="password" placeholder="••••••••">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══════ MODALS ══════ -->
+<div class="modal-overlay" id="modal-addClient">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Client</span>
+      <button class="action-btn" onclick="closeModal('addClient')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" placeholder="Ahmed Benjelloun"></div>
+        <div class="form-group"><label class="form-label">Company *</label><input class="form-input" placeholder="Clinique du Nord"></div>
+        <div class="form-group"><label class="form-label">Email *</label><input class="form-input" placeholder="ahmed@clinique.ma"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" placeholder="+212 6XX XXX XXX"></div>
+      </div>
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">Subscription Plan *</label>
+          <select class="form-input filter-select">
+            <option>Starter — $199/mo</option>
+            <option>Pro — $450/mo</option>
+            <option>Enterprise — $850/mo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Status</label>
+          <select class="form-input filter-select">
+            <option>Paid</option>
+            <option>Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Internal Notes</label><textarea class="form-input" rows="3" placeholder="Any relevant details about this client…" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addClient')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('addClient');showToast('Client added','New client has been created','success')">Add Client</button>
+    </div>
+  </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const clients = [
+  { id:1, name:'Youssef Lahlou', email:'youssef@cliniquesanteplus.ma', phone:'+212 661 234 567', company:'Clinique Santé Plus', plan:'Enterprise', date:'2025-01-12', payment:'paid', status:'active', renewal:'2025-07-12', avatar:'YL', color:'linear-gradient(135deg,#3b82f6,#1d4ed8)', notes:'VIP client, always pays on time. Interested in upgrading agent capabilities.' },
+  { id:2, name:'Fatima Zouiten', email:'f.zouiten@cabinet-fes.ma', phone:'+212 535 678 901', company:'Cabinet Dentaire Fès', plan:'Pro', date:'2025-02-03', payment:'paid', status:'active', renewal:'2025-08-03', avatar:'FZ', color:'linear-gradient(135deg,#8b5cf6,#7c3aed)', notes:'Very active agent usage. Books 30+ appointments/week via WhatsApp.' },
+  { id:3, name:'Rachid Benali', email:'r.benali@agenceimmo.ma', phone:'+212 522 345 678', company:'Agence Immo Casablanca', plan:'Pro', date:'2025-02-28', payment:'pending', status:'active', renewal:'2025-08-28', avatar:'RB', color:'linear-gradient(135deg,#10b981,#059669)', notes:'Payment pending since May 15. Follow up required.' },
+  { id:4, name:'Houda Cherkaoui', email:'salon@elegance.ma', phone:'+212 661 789 012', company:'Salon Élégance', plan:'Starter', date:'2024-11-15', payment:'paid', status:'pending', renewal:'2025-05-25', avatar:'HC', color:'linear-gradient(135deg,#f59e0b,#d97706)', notes:'Renewal due May 25. Has been a loyal client for 6 months.' },
+  { id:5, name:'Omar Tazi', email:'o.tazi@techmed.ma', phone:'+212 537 901 234', company:'TechMed Maroc', plan:'Enterprise', date:'2025-01-05', payment:'paid', status:'active', renewal:'2025-07-05', avatar:'OT', color:'linear-gradient(135deg,#ef4444,#dc2626)', notes:'Enterprise client. Requires dedicated support channel.' },
+  { id:6, name:'Amina Moussaoui', email:'amina@restaurant-saveur.ma', phone:'+212 528 456 789', company:'Restaurant Saveur', plan:'Starter', date:'2025-03-10', payment:'overdue', status:'expired', renewal:'2025-05-10', avatar:'AM', color:'linear-gradient(135deg,#06b6d4,#0891b2)', notes:'Subscription expired. Awaiting renewal payment of $199.' },
+  { id:7, name:'Mehdi Essalhi', email:'m.essalhi@automaroc.ma', phone:'+212 662 567 890', company:'Auto Maroc Services', plan:'Pro', date:'2025-03-22', payment:'paid', status:'active', renewal:'2025-09-22', avatar:'ME', color:'linear-gradient(135deg,#ec4899,#db2777)', notes:'Recently onboarded. Agent configured for appointment booking.' },
+  { id:8, name:'Nadia Bouatia', email:'nadia@optique-vision.ma', phone:'+212 523 234 567', company:'Optique Vision Pro', plan:'Starter', date:'2025-04-01', payment:'paid', status:'active', renewal:'2025-10-01', avatar:'NB', color:'linear-gradient(135deg,#a855f7,#9333ea)', notes:'New client. Very satisfied with the setup process.' },
+];
+
+const invoices = [
+  { id:'INV-2025-047', client:'Clinique Santé Plus', amount:'$850', date:'May 1, 2025', status:'paid' },
+  { id:'INV-2025-046', client:'Cabinet Dentaire Fès', amount:'$450', date:'May 1, 2025', status:'paid' },
+  { id:'INV-2025-045', client:'Agence Immo Casablanca', amount:'$450', date:'May 1, 2025', status:'pending' },
+  { id:'INV-2025-044', client:'Salon Élégance', amount:'$199', date:'Apr 25, 2025', status:'paid' },
+  { id:'INV-2025-043', client:'TechMed Maroc', amount:'$850', date:'Apr 1, 2025', status:'paid' },
+  { id:'INV-2025-042', client:'Restaurant Saveur', amount:'$199', date:'Apr 10, 2025', status:'overdue' },
+];
+let currentPage = 'dashboard';
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const titles = { dashboard:'Dashboard', clients:'Clients', agents:'AI Agents', billing:'Billing', analytics:'Analytics', tasks:'Tasks', settings:'Settings', profile:'Client Profile' };
+  document.getElementById('topbarTitle').textContent = titles[page] || page;
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+page+"'")) n.classList.add('active');
+  });
+  currentPage = page;
+  closeSidebar();
+
+  if (page === 'billing') renderInvoices();
+  if (page === 'analytics') setTimeout(()=>{ initAnalyticsCharts(); }, 100);
+  if (page === 'agents') setTimeout(()=>{ initAgentChart(); }, 100);
+}
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ─── CLIENTS TABLE ───
+let sortField = '', sortAsc = true;
+let filteredClients = [...clients];
+
+function renderClients(list) {
+  const tbody = document.getElementById('clientTableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><h3>No clients found</h3><p>Try adjusting your filters</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr onclick="openProfile(${c.id})">
+      <td><div class="client-cell"><div class="avatar" style="background:${c.color}">${c.avatar}</div><div><div class="client-name">${c.name}</div><div class="client-email">${c.email}</div></div></div></td>
+      <td>${c.company}</td>
+      <td>${c.phone}</td>
+      <td><span class="badge ${c.plan.toLowerCase()}">${c.plan}</span></td>
+      <td>${formatDate(c.date)}</td>
+      <td><span class="badge ${c.payment}">${ucFirst(c.payment)}</span></td>
+      <td><span class="badge ${c.status}">${ucFirst(c.status)}</span></td>
+      <td style="color:${isExpiringSoon(c.renewal)?'var(--amber)':'var(--text-muted)'}; font-size:0.77rem">${formatDate(c.renewal)} ${isExpiringSoon(c.renewal)?'⚠️':''}</td>
+      <td onclick="event.stopPropagation()"><div class="row-actions">
+        <button class="action-btn" onclick="openProfile(${c.id})" title="View"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="action-btn" onclick="showToast('Edit client','Opening editor…','success')" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="action-btn danger" onclick="showToast('Client deleted','Action completed','success')" title="Delete"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+      </div></td>
+    </tr>
+  `).join('');
+  document.getElementById('clientCount').textContent = `Showing ${list.length} client${list.length!==1?'s':''}`;
+}
+
+function filterClients() {
+  const q = document.getElementById('clientSearch').value.toLowerCase();
+  const st = document.getElementById('statusFilter').value;
+  const pl = document.getElementById('planFilter').value;
+  filteredClients = clients.filter(c =>
+    (!q || c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)) &&
+    (!st || c.status === st) &&
+    (!pl || c.plan === pl)
+  );
+  renderClients(filteredClients);
+}
+
+function sortTable(field) {
+  if (sortField === field) sortAsc = !sortAsc; else { sortField = field; sortAsc = true; }
+  filteredClients.sort((a,b) => {
+    let av = a[field]||'', bv = b[field]||'';
+    return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  renderClients(filteredClients);
+}
+
+// ─── CLIENT PROFILE ───
+function openProfile(id) {
+  const c = clients.find(x=>x.id===id);
+  if (!c) return;
+  navigate('profile');
+
+  document.getElementById('profileContent').innerHTML = `
+    <div class="profile-sidebar-card">
+      <div class="profile-avatar-wrap">
+        <div class="avatar size-lg" style="background:${c.color}">${c.avatar}</div>
+        <div class="profile-status-dot" style="background:${c.status==='active'?'var(--green)':c.status==='pending'?'var(--amber)':'var(--red)'}"></div>
+      </div>
+      <div class="profile-name">${c.name}</div>
+      <div class="profile-company">${c.company}</div>
+      <span class="badge ${c.status}" style="margin-bottom:16px;display:inline-flex">${ucFirst(c.status)}</span>
+
+      <div class="profile-stats">
+        <div class="profile-stat"><div class="profile-stat-val">847</div><div class="profile-stat-label">Messages</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">$${c.plan==='Enterprise'?'850':c.plan==='Pro'?'450':'199'}</div><div class="profile-stat-label">MRR</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">98%</div><div class="profile-stat-label">Response</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">4mo</div><div class="profile-stat-label">Tenure</div></div>
+      </div>
+
+      <ul class="info-list">
+        <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span>${c.email}</span></li>
+        <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.77 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l.9-.9a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 17z"/></svg><span>${c.phone}</span></li>
+        <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Plan: <strong style="color:var(--text-primary)">${c.plan}</strong></span></li>
+        <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Joined: ${formatDate(c.date)}</span></li>
+        <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Renewal: <strong style="color:${isExpiringSoon(c.renewal)?'var(--amber)':'var(--text-primary)'}">${formatDate(c.renewal)}</strong></span></li>
+      </ul>
+
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-primary" style="flex:1;justify-content:center;font-size:0.75rem" onclick="showToast('Message sent','Client notified','success')">Message</button>
+        <button class="btn btn-secondary" style="flex:1;justify-content:center;font-size:0.75rem" onclick="showToast('Invoice created','Invoice sent to client','success')">Invoice</button>
+      </div>
+    </div>
+
+    <div class="profile-main">
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab(this,'tab-overview')">Overview</div>
+          <div class="tab" onclick="switchTab(this,'tab-timeline')">Timeline</div>
+          <div class="tab" onclick="switchTab(this,'tab-chatlog')">Chat Logs</div>
+          <div class="tab" onclick="switchTab(this,'tab-notes')">Notes</div>
+        </div>
+
+        <div class="tab-content active" id="tab-overview">
+          <div class="two-col" style="margin-bottom:16px">
+            <div class="card" style="padding:16px">
+              <div class="section-title">Subscription Details</div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:0.8rem">
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Plan</span><span class="badge ${c.plan.toLowerCase()}">${c.plan}</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Price</span><span style="font-weight:700;color:var(--text-primary)">$${c.plan==='Enterprise'?'850':c.plan==='Pro'?'450':'199'}/mo</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Status</span><span class="badge ${c.payment}">${ucFirst(c.payment)}</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Started</span><span style="color:var(--text-secondary)">${formatDate(c.date)}</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Renewal</span><span style="color:${isExpiringSoon(c.renewal)?'var(--amber)':'var(--text-secondary)'}">${formatDate(c.renewal)}</span></div>
+              </div>
+            </div>
+            <div class="card" style="padding:16px">
+              <div class="section-title">AI Agent Config</div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:0.8rem">
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Platform</span><span style="color:var(--text-secondary)">WhatsApp</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Model</span><span style="color:var(--text-secondary)">GPT-4o</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Language</span><span style="color:var(--text-secondary)">AR / FR</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Status</span><span class="badge ${c.status}">${ucFirst(c.status)}</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted)">Messages</span><span style="color:var(--text-secondary)">847 / ∞</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title">Payment History</div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            ${[3,2,1].map(m=>`
+            <div class="invoice-row">
+              <span class="invoice-id">INV-${2025}-0${30+m}</span>
+              <span class="invoice-client">${c.company}</span>
+              <span class="invoice-amount">$${c.plan==='Enterprise'?'850':c.plan==='Pro'?'450':'199'}</span>
+              <span class="invoice-date">Month -${m}</span>
+              <span class="badge paid" style="margin-left:auto">Paid</span>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-timeline">
+          <ul class="timeline">
+            <li class="timeline-item">
+              <div class="timeline-dot green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">Payment received</div>
+                <div class="timeline-desc">Monthly subscription — $${c.plan==='Enterprise'?'850':c.plan==='Pro'?'450':'199'}</div>
+                <div class="timeline-time">May 1, 2025</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">500 conversations milestone</div>
+                <div class="timeline-desc">AI Agent reached 500 total conversations</div>
+                <div class="timeline-time">April 18, 2025</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">Agent prompt updated</div>
+                <div class="timeline-desc">Added appointment confirmation workflow</div>
+                <div class="timeline-time">April 5, 2025</div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-dot green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+              <div class="timeline-content">
+                <div class="timeline-event">Client onboarded</div>
+                <div class="timeline-desc">Account created — ${c.plan} plan activated</div>
+                <div class="timeline-time">${formatDate(c.date)}</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="tab-content" id="tab-chatlog">
+          <div class="chat-log">
+            <div class="chat-msg user">
+              <div>
+                <div class="chat-bubble">Bonjour, je veux prendre un rendez-vous demain à 10h</div>
+                <div class="chat-time" style="text-align:right">09:14</div>
+              </div>
+              <div class="chat-avatar" style="background:${c.color};border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;color:white;flex-shrink:0">${c.avatar[0]}</div>
+            </div>
+            <div class="chat-msg bot">
+              <div class="chat-avatar" style="background:linear-gradient(135deg,var(--accent),#1d4ed8);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              </div>
+              <div>
+                <div class="chat-bubble">Bonjour ! Je serais ravi de vous aider. Demain à 10h00, il reste une disponibilité. Puis-je confirmer votre rendez-vous pour cette heure-là ?</div>
+                <div class="chat-time">09:14</div>
+              </div>
+            </div>
+            <div class="chat-msg user">
+              <div>
+                <div class="chat-bubble">Oui parfait, confirmez svp</div>
+                <div class="chat-time" style="text-align:right">09:15</div>
+              </div>
+              <div class="chat-avatar" style="background:${c.color};border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;color:white;flex-shrink:0">${c.avatar[0]}</div>
+            </div>
+            <div class="chat-msg bot">
+              <div class="chat-avatar" style="background:linear-gradient(135deg,var(--accent),#1d4ed8);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              </div>
+              <div>
+                <div class="chat-bubble">✅ Rendez-vous confirmé pour demain à 10h00. Vous recevrez un rappel 1 heure avant. Merci et à bientôt !</div>
+                <div class="chat-time">09:15</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-notes">
+          <div class="form-group">
+            <label class="form-label">Internal Notes</label>
+            <textarea class="form-input" rows="5" style="resize:vertical">${c.notes}</textarea>
+          </div>
+          <button class="btn btn-primary" onclick="showToast('Notes saved','Internal notes updated','success')">Save Notes</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function switchTab(el, tabId) {
+  el.closest('.card').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.closest('.card').querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+// ─── INVOICES ───
+function renderInvoices() {
+  const el = document.getElementById('invoiceList');
+  if (!el) return;
+  el.innerHTML = invoices.map(inv => `
+    <div class="invoice-row">
+      <span class="invoice-id">${inv.id}</span>
+      <span class="invoice-client">${inv.client}</span>
+      <span class="invoice-amount">${inv.amount}</span>
+      <span class="invoice-date">${inv.date}</span>
+      <span class="badge ${inv.status==='paid'?'paid':inv.status==='pending'?'pending':'overdue'}" style="margin-left:auto">${ucFirst(inv.status)}</span>
+      <div class="invoice-actions">
+        <button class="action-btn" title="Download" onclick="showToast('Invoice downloaded','PDF saved','success')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+        <button class="action-btn" title="Send" onclick="showToast('Invoice sent','Email delivered to client','success')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── MODALS ───
+function openModal(id) { document.getElementById('modal-'+id).classList.add('open'); }
+function closeModal(id) { document.getElementById('modal-'+id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('open'); }));
+
+// ─── TOAST ───
+function showToast(text, sub, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icon = type==='success'
+    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  t.innerHTML = `${icon}<div><div class="toast-text">${text}</div>${sub?`<div class="toast-sub">${sub}</div>`:''}</div>`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(), 3200);
+}
+
+// ─── HELPERS ───
+function ucFirst(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function formatDate(d) { return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function isExpiringSoon(d) {
+  const diff = (new Date(d) - new Date()) / (1000*60*60*24);
+  return diff >= 0 && diff <= 10;
+}
+
+// ─── CHARTS ───
+Chart.defaults.color = '#4a5568';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+function initDashboardCharts() {
+  // Revenue Chart
+  const rCtx = document.getElementById('revenueChart');
+  if (rCtx && !rCtx._chart) {
+    rCtx._chart = new Chart(rCtx, {
+      type: 'line',
+      data: {
+        labels: ['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'],
+        datasets: [{
+          label: 'MRR',
+          data: [3200, 3900, 4800, 5600, 6400, 7100, 7800, 8340],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#3b82f6',
+          pointBorderColor: '#080a0f',
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111520', borderColor: 'rgba(59,130,246,0.3)', borderWidth: 1, callbacks: { label: ctx => ' $'+ctx.parsed.y.toLocaleString() } } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { font: { size: 11 } } },
+          y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { font: { size: 11 }, callback: v => '$'+v.toLocaleString() } }
+        }
+      }
+    });
+  }
+
+  // Plan Donut
+  const pCtx = document.getElementById('planChart');
+  if (pCtx && !pCtx._chart) {
+    pCtx._chart = new Chart(pCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Starter','Pro','Enterprise'],
+        datasets: [{ data: [18,15,5], backgroundColor: ['#3b82f6','#8b5cf6','#f59e0b'], borderColor: '#111520', borderWidth: 3, hoverOffset: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111520', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 } },
+        cutout: '70%'
+      }
+    });
+  }
+
+  // Billing Chart
+  const bCtx = document.getElementById('billingChart');
+  if (bCtx && !bCtx._chart) {
+    bCtx._chart = new Chart(bCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May'],
+        datasets: [
+          { label: 'Starter', data: [2800,3000,3200,3400,3582], backgroundColor: 'rgba(59,130,246,0.7)', borderRadius: 4, stack:'a' },
+          { label: 'Pro', data: [2700,3150,3600,4050,4500], backgroundColor: 'rgba(139,92,246,0.7)', borderRadius: 4, stack:'a' },
+          { label: 'Enterprise', data: [850,850,1700,1700,2550], backgroundColor: 'rgba(245,158,11,0.7)', borderRadius: 4, stack:'a' },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { backgroundColor: '#111520', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 } },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { callback: v => '$'+v.toLocaleString() } }
+        }
+      }
+    });
+  }
+}
+
+function initAgentChart() {
+  const ctx = document.getElementById('agentChart');
+  if (ctx && !ctx._chart) {
+    const days = Array.from({length:30},(_,i)=>`May ${i+1}`);
+    const data = [120,98,145,167,134,189,201,178,210,234,198,245,267,289,256,298,312,287,334,356,321,378,402,389,415,441,428,463,485,498];
+    ctx._chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: days,
+        datasets: [{ label:'Conversations', data:data, borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,0.06)', borderWidth:2, fill:true, tension:0.4, pointRadius:0, pointHoverRadius:4 }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#111520',borderColor:'rgba(139,92,246,0.3)',borderWidth:1} },
+        scales:{ x:{grid:{display:false},ticks:{maxTicksLimit:8,font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{font:{size:10}}} }
+      }
+    });
+  }
+}
+
+function initAnalyticsCharts() {
+  const gCtx = document.getElementById('growthChart');
+  if (gCtx && !gCtx._chart) {
+    gCtx._chart = new Chart(gCtx, {
+      type:'line',
+      data:{
+        labels:['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'],
+        datasets:[
+          {label:'Clients',data:[22,26,30,34,37,40,43,47],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.08)',borderWidth:2.5,fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#3b82f6',pointBorderColor:'#080a0f',pointBorderWidth:2},
+          {label:'Active Subs',data:[18,21,24,28,31,33,36,38],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.06)',borderWidth:2,fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#10b981',pointBorderColor:'#080a0f',pointBorderWidth:2}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},tooltip:{backgroundColor:'#111520',borderColor:'rgba(255,255,255,0.1)',borderWidth:1}},scales:{x:{grid:{color:'rgba(255,255,255,0.03)'}},y:{grid:{color:'rgba(255,255,255,0.03)'}}}}
+    });
+  }
+
+  const sCtx = document.getElementById('sectorChart');
+  if (sCtx && !sCtx._chart) {
+    sCtx._chart = new Chart(sCtx, {
+      type:'doughnut',
+      data:{labels:['Healthcare','Real Estate','Beauty','Tech'],datasets:[{data:[38,24,22,16],backgroundColor:['#3b82f6','#10b981','#8b5cf6','#f59e0b'],borderColor:'#111520',borderWidth:3,hoverOffset:6}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}
+    });
+  }
+}
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded', () => {
+  renderClients(clients);
+  renderInvoices();
+  setTimeout(initDashboardCharts, 200);
+  navigate('dashboard');
+});
+</script>
+</body>
+</html>
